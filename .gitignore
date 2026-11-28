@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+.idea/
+.vscode/
+.DS_Store
+node_modules/
+# results written to the project root by the v1 tool
+/benchmark_results.csv
+/web_server_logs_results.csv
+/demo_results.csv

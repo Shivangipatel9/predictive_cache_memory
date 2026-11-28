@@ -1,0 +1,5 @@
+# Only needed for the real access-log mode: python src/main.py --dataset web-server-logs
+datasets>=2.0
+# Charts written by: python src/advanced_main.py demo   (the simulator also runs without it)
+matplotlib>=3.5
+pytest>=7

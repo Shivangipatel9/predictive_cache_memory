@@ -1,0 +1,136 @@
+workload,policy,capacity,requests,hits,misses,hit_ratio,evictions,prefetch_issued,prefetch_useful,prefetch_wasted,prefetch_precision
+sessions,LRU,5,20000,4534,15466,22.67,15461,0,0,0,0.0
+sessions,LFU,5,20000,2216,17784,11.08,17779,0,0,0,0.0
+sessions,Predictive-LRU,5,20000,10354,9646,51.77,37217,27576,8011,19561,29.05
+sessions,Predictive-LFU,5,20000,7202,12798,36.01,48086,35293,5066,30226,14.35
+sessions,OPT (offline bound),5,20000,7872,12128,39.36,12123,0,0,0,0.0
+sessions,LRU,10,20000,6655,13345,33.27,13335,0,0,0,0.0
+sessions,LFU,10,20000,4849,15151,24.25,15141,0,0,0,0.0
+sessions,Predictive-LRU,10,20000,12193,7807,60.97,27783,19986,7214,12766,36.1
+sessions,Predictive-LFU,10,20000,9196,10804,45.98,40367,29573,4627,24945,15.65
+sessions,OPT (offline bound),10,20000,10859,9141,54.3,9131,0,0,0,0.0
+sessions,LRU,20,20000,9543,10457,47.72,10437,0,0,0,0.0
+sessions,LFU,20,20000,8221,11779,41.11,11759,0,0,0,0.0
+sessions,Predictive-LRU,20,20000,13921,6079,69.6,20992,14933,6467,8457,43.31
+sessions,Predictive-LFU,20,20000,11840,8160,59.2,30650,22510,3838,18671,17.05
+sessions,OPT (offline bound),20,20000,14037,5963,70.19,5943,0,0,0,0.0
+sessions,LRU,40,20000,13779,6221,68.89,6181,0,0,0,0.0
+sessions,LFU,40,20000,14385,5615,71.92,5575,0,0,0,0.0
+sessions,Predictive-LRU,40,20000,16225,3775,81.12,12198,8463,4641,3811,54.84
+sessions,Predictive-LFU,40,20000,16096,3904,80.48,13108,9244,1586,7657,17.16
+sessions,OPT (offline bound),40,20000,17152,2848,85.76,2808,0,0,0,0.0
+sessions,LRU,80,20000,19042,958,95.21,878,0,0,0,0.0
+sessions,LFU,80,20000,19200,800,96.0,720,0,0,0,0.0
+sessions,Predictive-LRU,80,20000,19284,716,96.42,1868,1232,950,278,77.11
+sessions,Predictive-LFU,80,20000,19352,648,96.76,1670,1102,174,928,15.79
+sessions,OPT (offline bound),80,20000,19633,367,98.17,287,0,0,0,0.0
+noisy,LRU,5,20000,4534,15466,22.67,15461,0,0,0,0.0
+noisy,LFU,5,20000,2216,17784,11.08,17779,0,0,0,0.0
+noisy,Predictive-LRU,5,20000,10354,9646,51.77,37217,27576,8011,19561,29.05
+noisy,Predictive-LFU,5,20000,7202,12798,36.01,48086,35293,5066,30226,14.35
+noisy,OPT (offline bound),5,20000,7872,12128,39.36,12123,0,0,0,0.0
+noisy,LRU,10,20000,6655,13345,33.27,13335,0,0,0,0.0
+noisy,LFU,10,20000,4849,15151,24.25,15141,0,0,0,0.0
+noisy,Predictive-LRU,10,20000,12193,7807,60.97,27783,19986,7214,12766,36.1
+noisy,Predictive-LFU,10,20000,9196,10804,45.98,40367,29573,4627,24945,15.65
+noisy,OPT (offline bound),10,20000,10859,9141,54.3,9131,0,0,0,0.0
+noisy,LRU,20,20000,9543,10457,47.72,10437,0,0,0,0.0
+noisy,LFU,20,20000,8221,11779,41.11,11759,0,0,0,0.0
+noisy,Predictive-LRU,20,20000,13921,6079,69.6,20992,14933,6467,8457,43.31
+noisy,Predictive-LFU,20,20000,11840,8160,59.2,30650,22510,3838,18671,17.05
+noisy,OPT (offline bound),20,20000,14037,5963,70.19,5943,0,0,0,0.0
+noisy,LRU,40,20000,13779,6221,68.89,6181,0,0,0,0.0
+noisy,LFU,40,20000,14385,5615,71.92,5575,0,0,0,0.0
+noisy,Predictive-LRU,40,20000,16225,3775,81.12,12198,8463,4641,3811,54.84
+noisy,Predictive-LFU,40,20000,16096,3904,80.48,13108,9244,1586,7657,17.16
+noisy,OPT (offline bound),40,20000,17152,2848,85.76,2808,0,0,0,0.0
+noisy,LRU,80,20000,19042,958,95.21,878,0,0,0,0.0
+noisy,LFU,80,20000,19200,800,96.0,720,0,0,0,0.0
+noisy,Predictive-LRU,80,20000,19284,716,96.42,1868,1232,950,278,77.11
+noisy,Predictive-LFU,80,20000,19352,648,96.76,1670,1102,174,928,15.79
+noisy,OPT (offline bound),80,20000,19633,367,98.17,287,0,0,0,0.0
+domain_loop,LRU,2,20000,0,20000,0.0,19998,0,0,0,0.0
+domain_loop,LFU,2,20000,0,20000,0.0,19998,0,0,0,0.0
+domain_loop,Predictive-LRU,2,20000,19995,5,99.98,19999,19996,19995,0,99.99
+domain_loop,Predictive-LFU,2,20000,19995,5,99.98,19999,19996,19995,0,99.99
+domain_loop,OPT (offline bound),2,20000,6666,13334,33.33,13332,0,0,0,0.0
+domain_loop,LRU,3,20000,0,20000,0.0,19997,0,0,0,0.0
+domain_loop,LFU,3,20000,0,20000,0.0,19997,0,0,0,0.0
+domain_loop,Predictive-LRU,3,20000,19995,5,99.98,19998,19996,19995,0,99.99
+domain_loop,Predictive-LFU,3,20000,19995,5,99.98,19998,19996,19995,0,99.99
+domain_loop,OPT (offline bound),3,20000,13331,6669,66.66,6666,0,0,0,0.0
+domain_loop,LRU,5,20000,19996,4,99.98,0,0,0,0,0.0
+domain_loop,LFU,5,20000,19996,4,99.98,0,0,0,0,0.0
+domain_loop,Predictive-LRU,5,20000,19996,4,99.98,0,0,0,0,0.0
+domain_loop,Predictive-LFU,5,20000,19996,4,99.98,0,0,0,0,0.0
+domain_loop,OPT (offline bound),5,20000,19996,4,99.98,0,0,0,0,0.0
+domain_loop,LRU,10,20000,19996,4,99.98,0,0,0,0,0.0
+domain_loop,LFU,10,20000,19996,4,99.98,0,0,0,0,0.0
+domain_loop,Predictive-LRU,10,20000,19996,4,99.98,0,0,0,0,0.0
+domain_loop,Predictive-LFU,10,20000,19996,4,99.98,0,0,0,0,0.0
+domain_loop,OPT (offline bound),10,20000,19996,4,99.98,0,0,0,0,0.0
+domain_loop,LRU,20,20000,19996,4,99.98,0,0,0,0,0.0
+domain_loop,LFU,20,20000,19996,4,99.98,0,0,0,0,0.0
+domain_loop,Predictive-LRU,20,20000,19996,4,99.98,0,0,0,0,0.0
+domain_loop,Predictive-LFU,20,20000,19996,4,99.98,0,0,0,0,0.0
+domain_loop,OPT (offline bound),20,20000,19996,4,99.98,0,0,0,0,0.0
+domain_loop,LRU,40,20000,19996,4,99.98,0,0,0,0,0.0
+domain_loop,LFU,40,20000,19996,4,99.98,0,0,0,0,0.0
+domain_loop,Predictive-LRU,40,20000,19996,4,99.98,0,0,0,0,0.0
+domain_loop,Predictive-LFU,40,20000,19996,4,99.98,0,0,0,0,0.0
+domain_loop,OPT (offline bound),40,20000,19996,4,99.98,0,0,0,0,0.0
+ambiguous_loop,LRU,2,20000,9999,10001,49.99,9999,0,0,0,0.0
+ambiguous_loop,LFU,2,20000,9999,10001,49.99,9999,0,0,0,0.0
+ambiguous_loop,Predictive-LRU,2,20000,14997,5003,74.98,9999,4998,4998,0,100.0
+ambiguous_loop,Predictive-LFU,2,20000,14997,5003,74.98,9999,4998,4998,0,100.0
+ambiguous_loop,OPT (offline bound),2,20000,9999,10001,49.99,9999,0,0,0,0.0
+ambiguous_loop,LRU,3,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,LFU,3,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,Predictive-LRU,3,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,Predictive-LFU,3,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,OPT (offline bound),3,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,LRU,5,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,LFU,5,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,Predictive-LRU,5,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,Predictive-LFU,5,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,OPT (offline bound),5,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,LRU,10,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,LFU,10,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,Predictive-LRU,10,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,Predictive-LFU,10,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,OPT (offline bound),10,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,LRU,20,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,LFU,20,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,Predictive-LRU,20,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,Predictive-LFU,20,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,OPT (offline bound),20,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,LRU,40,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,LFU,40,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,Predictive-LRU,40,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,Predictive-LFU,40,20000,19997,3,99.98,0,0,0,0,0.0
+ambiguous_loop,OPT (offline bound),40,20000,19997,3,99.98,0,0,0,0,0.0
+multi_zipf,LRU,5,20000,4812,15188,24.06,15183,0,0,0,0.0
+multi_zipf,LFU,5,20000,7600,12400,38.0,12395,0,0,0,0.0
+multi_zipf,Predictive-LRU,5,20000,6941,13059,34.71,23708,10654,3423,7230,32.13
+multi_zipf,Predictive-LFU,5,20000,7417,12583,37.09,14774,2196,131,2065,5.97
+multi_zipf,OPT (offline bound),5,20000,9419,10581,47.09,10576,0,0,0,0.0
+multi_zipf,LRU,10,20000,8042,11958,40.21,11948,0,0,0,0.0
+multi_zipf,LFU,10,20000,10622,9378,53.11,9368,0,0,0,0.0
+multi_zipf,Predictive-LRU,10,20000,9280,10720,46.4,14405,3695,1958,1737,52.99
+multi_zipf,Predictive-LFU,10,20000,10685,9315,53.42,9788,483,19,464,3.93
+multi_zipf,OPT (offline bound),10,20000,12820,7180,64.1,7170,0,0,0,0.0
+multi_zipf,LRU,20,20000,12221,7779,61.1,7759,0,0,0,0.0
+multi_zipf,LFU,20,20000,13955,6045,69.77,6025,0,0,0,0.0
+multi_zipf,Predictive-LRU,20,20000,12560,7440,62.8,8228,808,573,235,70.92
+multi_zipf,Predictive-LFU,20,20000,14045,5955,70.23,6039,104,2,102,1.92
+multi_zipf,OPT (offline bound),20,20000,16022,3978,80.11,3958,0,0,0,0.0
+multi_zipf,LRU,40,20000,16721,3279,83.6,3239,0,0,0,0.0
+multi_zipf,LFU,40,20000,17438,2562,87.19,2522,0,0,0,0.0
+multi_zipf,Predictive-LRU,40,20000,16728,3272,83.64,3291,59,40,19,67.8
+multi_zipf,Predictive-LFU,40,20000,17634,2366,88.17,2345,19,0,19,0.0
+multi_zipf,OPT (offline bound),40,20000,18591,1409,92.95,1369,0,0,0,0.0
+multi_zipf,LRU,80,20000,19920,80,99.6,0,0,0,0,0.0
+multi_zipf,LFU,80,20000,19920,80,99.6,0,0,0,0,0.0
+multi_zipf,Predictive-LRU,80,20000,19920,80,99.6,0,0,0,0,0.0
+multi_zipf,Predictive-LFU,80,20000,19920,80,99.6,0,0,0,0,0.0
+multi_zipf,OPT (offline bound),80,20000,19920,80,99.6,0,0,0,0,0.0
