@@ -1,238 +1,68 @@
-# Predictive Cache & Memory Access Simulator, v2
+# Predictive Cache & Memory Access Simulator
 
-A Python simulator that predicts the next web request and uses that prediction
-to drive a real, size-limited cache. Everything is built on a custom hash map
-and max heap (v1), and v2 extends it from "pages on one site" to **whole URLs
-with domain names**.
+A Python simulator that predicts which web page will be requested next and
+shows how much that prediction improves a cache. It processes request streams
+through a custom hash map and max heap, compares several prediction policies,
+understands full URLs including domain names, and runs a size-limited cache
+(LRU, LFU and a predictive cache that prefetches).
 
-## What is new in v2
+Everything central is implemented from scratch: the hash map (FNV-1a hashing,
+separate chaining, automatic resizing), the max heap, and the cache data
+structures.
 
-| Feature | Module | Idea |
-|---|---|---|
-| Domain-aware URLs | `url_parser.py` | `HTTPS://www.GitHub.com:443/a/b/?x=1#top` and `github.com/a/b` become the same canonical key (`domain + path`) |
-| Hierarchical predictor | `domain_predictor.py` | Predicts next page, next *domain*, and falls back to popular pages, blended into one probability per candidate page (order-2 context optional) |
-| Real cache with eviction | `cache_policies.py` | LRU (hash map + doubly linked list), LFU (hash map + lazy min-heap) |
-| Predictive prefetching | `cache_policies.py` | Loads the pages the predictor expects next, and counts useful vs wasted prefetches |
-| Offline optimum | `cache_policies.py` | Belady's OPT, as a reference line for demand-fetch caches |
-| Top-k metrics | `advanced_metrics.py` | top-1 / top-k accuracy, MRR, domain accuracy, learning curves |
-| Multi-domain traffic | `advanced_workloads.py` | browsing sessions, domain loop, ambiguous loop, multi-domain Zipf, noisy URLs |
-| Charts and CSVs | `visualize.py`, `advanced_main.py` | one command writes everything to `docs/` |
+## Features
 
-The v1 modules (`cache_map.py`, `priority_heap.py`, `ingestion.py`,
-`predictor.py`, `transition_predictor.py`, `workloads.py`, `metrics.py`,
-`main.py`) are unchanged. `removable_map.py` only adds a `remove()` method on
-top of `CustomHashMap`, which a cache needs for eviction.
+- **Custom hash map and max heap** that rank pages by access frequency, then recency.
+- **Three prediction policies**
+  - *frequency/recency*: predict the heap root (most frequent, then most recent page)
+  - *transition*: predict the most frequent successor of the previous page
+  - *hierarchical*: domain-aware, blends page-to-page, domain-to-domain and global popularity into one probability per candidate page, and returns the top *k* guesses
+- **Domain-aware URLs**: `HTTPS://www.GitHub.com:443/a/b/?x=1#top` and `github.com/a/b` are recognised as the same page.
+- **A real cache**: LRU, LFU, a predictive cache that prefetches the pages it expects next, and Belady's offline optimum (OPT) as a reference line.
+- **Evaluation**: top-1 and top-k accuracy, mean reciprocal rank, domain accuracy, learning curves, prefetch precision.
+- **Workloads**: random, looping, Zipfian, multi-domain browsing sessions, cross-domain loops, and a real access-log dataset.
+- **CSV output and charts** written by one command.
+
+## How a simulation works
+
+```text
+warm up with the first valid request
+for each later request:
+    1. predict the next page from past requests only
+    2. reveal the real request and score the prediction
+    3. learn from the request (frequency, recency, transitions)
+```
+
+A prediction is always made *before* its request is seen, so no policy can use
+the answer it is being scored on. A stream of N valid requests therefore gives
+N-1 scored predictions.
+
+For the cache experiments the same loop runs with a cache: serve the request
+(hit or miss), learn from it, then ask the predictor for the pages likely to
+come next and prefetch them.
 
 ```mermaid
 flowchart LR
-    W["advanced_workloads.py<br/>multi-domain traffic"] --> P["url_parser.py<br/>canonical domain+path key"]
-    P --> E["cache_simulator.py<br/>experiments"]
-    E --> H["domain_predictor.py<br/>hierarchical predictor"]
-    H --> V1["v1 core: CustomHashMap + MaxHeap"]
-    E --> C["cache_policies.py<br/>LRU / LFU / Predictive / OPT"]
-    E --> M["advanced_metrics.py + metrics.py"]
-    M --> O["docs/*.csv and charts"]
+    W["workloads<br/>synthetic traffic or access logs"] --> P["url_parser<br/>canonical domain + path key"]
+    P --> E["cache_simulator<br/>experiments"]
+    E --> H["domain_predictor<br/>hierarchical predictor"]
+    H --> D["CustomHashMap + MaxHeap"]
+    E --> C["cache_policies<br/>LRU / LFU / Predictive / OPT"]
+    E --> M["metrics<br/>accuracy, top-k, hit ratio"]
+    M --> O["CSV files and charts"]
 ```
 
-## Quick start
+## Data structures and algorithms
 
-```powershell
-python -m pip install -r requirements.txt
-python -m pytest -q                                   # 172 tests
-python src\advanced_main.py demo                      # everything, writes docs\
-python src\advanced_main.py predict --workload sessions --length 20000
-python src\advanced_main.py cache --workload sessions --capacities 5 10 20 40
-```
+**Hash map** (`cache_map.py`). Separate chaining with 32-bit FNV-1a hashing.
+It starts with 1024 buckets and doubles and re-hashes everything when the load
+factor passes 0.75, so chains stay short and a lookup costs about one
+comparison. `removable_map.py` adds `remove()`, which the cache needs for eviction.
 
-(On Windows `py` works in place of `python`. On macOS/Linux use `/` in paths.)
-
-Workloads: `sessions`, `noisy`, `domain_loop`, `ambiguous_loop`, `multi_zipf`.
-
-## Results (20,000 requests, seed 42; see `docs/`)
-
-Top-1 prediction accuracy (%). The first request is warm-up, never scored.
-
-| Workload | frequency/recency | transition (v1) | hierarchical | hierarchical + order-2 |
-|---|---:|---:|---:|---:|
-| sessions | 5.8 | 26.7 | 26.9 (top-3: 55.0) | 25.8 |
-| domain_loop | 0.0 | 100.0 | 100.0 | 100.0 |
-| ambiguous_loop | 50.0 | 75.0 | 75.0 (top-3: 100.0) | **100.0** |
-| multi_zipf | 17.4 | 16.6 | 17.1 | 15.5 |
-
-Cache hit ratio (%):
-
-| Workload, cache size | LRU | LFU | Predictive-LRU | Predictive-LFU | OPT (offline) |
-|---|---:|---:|---:|---:|---:|
-| sessions, 10 pages | 33.3 | 24.3 | **61.0** | 46.0 | 54.3 |
-| domain_loop, 3 pages | 0.0 | 0.0 | **100.0** | 100.0 | 66.7 |
-
-![Cache hit ratio vs size](docs/hit_ratio_sessions.png)
-![Learning curve](docs/learning_curve.png)
-
-### What the numbers say (and do not say)
-
-- **A cache that only reacts cannot beat a loop bigger than itself**: LRU and
-  LFU score 0% on `domain_loop` with 3 slots for 4 pages. Prefetching the
-  predicted next page gets ~100%.
-- **Predictive caches can exceed OPT.** OPT is the best any *demand-fetch*
-  cache can do; prefetching loads pages before they are requested, so it is
-  playing a different game. OPT is a reference line, not a ceiling.
-- **Order-2 context is not free.** It fixes `ambiguous_loop` (75% to 100%) but
-  slightly hurts first-order traffic, because sparse contexts add noise. It is
-  therefore off by default.
-- **On `sessions`, hierarchical top-1 only ties the v1 transition policy.**
-  Its gains are in top-k (55% vs one guess), domain-level accuracy, and what
-  prefetching can do with several guesses.
-- **On traffic with no order (`multi_zipf`)** nothing beats "predict the most
-  popular page" by much, as theory says.
-- All workloads are synthetic. They demonstrate the mechanisms; they are not
-  measurements of real browsing.
-- `noisy` produces exactly the same results as `sessions`, which is the test
-  that URL normalisation merges `www.`, query strings, trailing slashes,
-  upper-case domains and `http`/`https` variants correctly.
-
-## v2 files
-
-```text
-src/
-  url_parser.py          canonical domain + path keys
-  removable_map.py       CustomHashMap + remove()
-  cache_policies.py      LRU, LFU, PredictiveCache, Belady OPT
-  domain_predictor.py    FrequencyIndex + HierarchicalPredictor
-  advanced_metrics.py    TopKTracker, WindowedAccuracy, LevelStats
-  advanced_workloads.py  multi-domain traffic generators
-  cache_simulator.py     prediction and cache experiments
-  visualize.py           matplotlib charts (optional)
-  advanced_main.py       command-line tool for v2
-tests/
-  test_url_parser.py  test_cache_policies.py  test_domain_predictor.py  test_advanced.py
-```
-
----
-
-# Core simulator (v1) documentation
-
-A Python simulator that processes web request paths through a custom hash map,
-max heap, and frequency/recency predictor. The simulator reports prediction
-hits and misses, accuracy, unique paths, elapsed time, and the three highest
-priority paths.
-
-## Data source
-
-The real request stream comes from the two configurations of
-[`mindweave/web-server-logs`](https://huggingface.co/datasets/mindweave/web-server-logs):
-
-- `access_logs`: each row contributes its `path` as a cache request.
-- `servers`: server IDs are loaded and used to validate access-log references.
-
-The public Hugging Face version is a synthetic free sample containing 5,000
-access-log rows and 3 server rows. Its dataset card declares CC BY-NC 4.0, so
-observe the non-commercial license terms. The full dataset is separately
-distributed by its publisher.
-
-Install the runtime dependency:
-
-```powershell
-python -m pip install -r requirements.txt
-```
-
-Run the access-log simulation (writes one detailed row to
-`web_server_logs_results.csv`):
-
-```powershell
-python src\main.py --dataset web-server-logs --csv web_server_logs_results.csv
-```
-
-To process only the first 1,000 requests:
-
-```powershell
-python src\main.py --dataset web-server-logs --limit 1000
-```
-
-## Synthetic benchmarks
-
-Running without `--dataset` retains the reproducible random, looping, and
-Zipfian benchmarks at 1,000, 50,000, and 500,000 requests each:
-
-```powershell
-python src\main.py --csv benchmark_results.csv
-```
-
-The output CSV is replaced on each run and contains one row per workload,
-including the request count, hit/miss counts, accuracy, latency, unique path
-count, and top-three paths.
-
-The historical [fresh benchmark CSV](docs/fresh_benchmark_results.csv) is kept
-unchanged. It predates the warm-up correction below; new runs report only
-evaluated next-access predictions.
-
-Benchmark the hash map itself against the selected access-log data:
-
-```powershell
-python tests\benchmark_cache_map.py --n 5000
-```
-
-Compare the baseline and transition policies on identical, seeded sequences
-for Random, Looping, and Zipfian workloads at 1,000, 10,000, and 50,000
-accesses:
-
-```powershell
-python src\main.py --compare-policies --csv docs\policy_comparison_results.csv
-```
-
-The comparison CSV records input accesses, unique items, policy, evaluated
-predictions, correct/incorrect predictions, hits, misses, accuracy, and
-measured runtime. The first valid access is warm-up; each later access is
-predicted before it is ingested. Thus an input of N valid accesses has N-1
-evaluated predictions; no prediction is scored for an unobserved access after
-the final item.
-
-## Tests
-
-```powershell
-python -m pytest -q
-```
-
-The dataset-loader tests use a small in-memory fixture, so the ordinary test
-suite does not require network access or download the Hugging Face dataset.
-
-## Implementation
-
-- `src/cache_map.py`: separate-chaining hash map with FNV-1a hashing.
-- `src/priority_heap.py`: max heap ranked by request frequency and recency.
-- `src/ingestion.py`: shared request normalization and metadata update pipeline.
-- `src/predictor.py`: predicts the current highest-priority path.
-- `src/workloads.py`: synthetic workloads and Hugging Face access-log loader.
-- `src/main.py`: simulation, benchmark suite, and command-line interface.
-- `src/metrics.py`: hit/miss tracking and top-k extraction.
-- `src/transition_predictor.py`: separate transition-count prediction policy.
-
-## Prediction algorithms
-
-The **frequency/recency baseline** stores one node per item in the custom
-hash table and max heap. Each node tracks its access count and last sequence
-number. The heap orders by higher frequency, then newer access, then
-lexicographically smaller item for a deterministic final tie-break. At each
-prediction opportunity, the heap root is the predicted next item. Its
-frequency and recency are updated only after scoring the actual access.
-
-The **transition policy** stores `previous item -> successor -> count` in
-nested hash maps. It predicts the most frequently observed successor of the
-previous item, breaking ties lexicographically. If no transition is known, it
-falls back to the same frequency/recency heap prediction. Both policies use
-the same warm-up and scoring opportunities; neither sees the current access
-before its prediction is scored.
-
-```text
-warm up with first valid access
-for each subsequent actual item:
-    predict using prior state
-    score prediction against actual item
-    update frequency/recency state
-    record the previous-item -> actual-item transition
-```
-
-The core DSA operations follow this outline:
+**Max heap** (`priority_heap.py`). Array-based. Pages are ranked by higher
+frequency, then newer last access, then lexicographically smaller URL, so runs
+are deterministic. Every node remembers its `heap_index`, so after the hash map
+finds a node, the heap is repaired from that position directly.
 
 ```text
 ACCESS(item, sequence):
@@ -243,7 +73,18 @@ ACCESS(item, sequence):
     node.frequency += 1
     node.last_access = sequence
     heap.sift_up(node.heap_index)
+```
 
+Frequency and recency only ever increase, so a node can only move up and
+`sift_up` alone keeps the heap valid. The best page is always `heap[0]`, which
+makes the frequency/recency prediction O(1).
+
+**Top-K extraction** (`metrics.py`). Returns the K best pages without modifying
+the heap. The next-best node is always a child of one already chosen, so a
+small temporary priority queue starts with the root and, after each removal,
+receives that node's two children.
+
+```text
 TOP_K(k):
     candidates = temporary max-priority queue containing heap.root
     repeat min(k, number of heap items) times:
@@ -252,33 +93,208 @@ TOP_K(k):
         add best's existing heap children to candidates
 ```
 
+**Transition policy** (`transition_predictor.py`). Nested hash maps
+`previous page -> successor -> count`. It predicts the most frequent observed
+successor of the previous page (ties broken alphabetically) and falls back to
+the heap root when the previous page has no history.
+
+**Hierarchical predictor** (`domain_predictor.py`). Every candidate page gets one
+probability, built by backing off from specific to general evidence:
+
+```text
+B(x)  = P(next domain) * P(x | that domain)               domain + global level
+P1(x) = (count[last -> x]       + L * B(x))  / (n1 + L)   page level
+P2(x) = (count[last2,last -> x] + L * P1(x)) / (n2 + L)   order-2 level (optional)
+```
+
+`n` is how often a context has been seen and `L` is the smoothing strength
+(default 10). A context seen once is trusted much less than one seen hundreds
+of times. Order-2 context (the previous two pages) is off by default: it helps
+when the next page truly depends on two earlier pages, and adds noise
+otherwise.
+
+**Caches** (`cache_policies.py`).
+
+| Cache | Structure | Evicts |
+|---|---|---|
+| LRU | hash map + doubly linked list | least recently used page |
+| LFU | hash map + lazy-deletion min-heap | least frequently used page (ties: oldest) |
+| Predictive | any of the above + the hierarchical predictor | same rule, but also prefetches the predicted pages |
+| OPT | offline, uses the future | page used farthest in the future (reference only) |
+
+Prefetched pages never evict the page just requested, do not count as hits or
+misses, and are tracked as *useful* (requested later) or *wasted* (evicted
+unused).
+
+## Project structure
+
+```text
+src/
+  cache_map.py             hash map, FNV-1a, URL normalisation
+  removable_map.py         hash map with remove()
+  priority_heap.py         CacheNode and MaxHeap
+  ingestion.py             request pipeline: normalise, update map and heap
+  predictor.py             frequency/recency prediction
+  transition_predictor.py  transition prediction (nested hash maps)
+  url_parser.py            domain + path canonical keys
+  domain_predictor.py      hierarchical predictor
+  cache_policies.py        LRU, LFU, predictive cache, OPT
+  cache_simulator.py       prediction and cache experiments
+  metrics.py               hit/miss tracker, top-k extraction
+  advanced_metrics.py      top-k accuracy, MRR, learning curves
+  workloads.py             random, looping, Zipfian traffic, access-log loader
+  advanced_workloads.py    multi-domain traffic generators
+  visualize.py             charts (optional, needs matplotlib)
+  main.py                  command-line tool: benchmarks and dataset runs
+  advanced_main.py         command-line tool: domain-aware experiments
+tests/                     pytest suite and a hash-map benchmark
+docs/                      generated CSV results and charts
+```
+
+## Installation
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+`datasets` is only needed for the real access-log dataset; `matplotlib` only
+for charts. The simulator runs without either.
+
+## Usage
+
+### Domain-aware experiments
+
+```powershell
+python src\advanced_main.py demo
+python src\advanced_main.py predict --workload sessions --length 20000
+python src\advanced_main.py cache --workload sessions --capacities 5 10 20 40
+```
+
+`demo` runs every workload and writes the CSV files and charts to `docs\`.
+Workloads: `sessions`, `noisy`, `domain_loop`, `ambiguous_loop`, `multi_zipf`.
+Useful options: `--length`, `--seed`, `--k`, `--csv`.
+
+### Benchmark suite and real access logs
+
+```powershell
+python src\main.py --csv benchmark_results.csv
+python src\main.py --compare-policies --csv docs\policy_comparison_results.csv
+python src\main.py --dataset web-server-logs --csv web_server_logs_results.csv
+python src\main.py --dataset web-server-logs --limit 1000
+python tests\benchmark_cache_map.py --n 5000
+```
+
+- The default run covers random, looping and Zipfian traffic at 1,000, 50,000 and 500,000 requests.
+- `--compare-policies` compares the frequency/recency and transition policies on identical seeded sequences at 1,000, 10,000 and 50,000 requests.
+- `--policy transition` selects the transition policy for a single dataset run.
+- `benchmark_cache_map.py` measures the hash map itself on the dataset (time, memory, chain lengths).
+
+Output CSVs record request counts, hits, misses, accuracy, runtime, unique
+pages and the three highest-priority pages. The benchmark CSV is replaced on
+each run.
+
+## Data source
+
+The real request stream comes from the two configurations of
+[`mindweave/web-server-logs`](https://huggingface.co/datasets/mindweave/web-server-logs):
+
+- `access_logs`: each row contributes its `path` as a request.
+- `servers`: server IDs are loaded and used to validate access-log references.
+
+The public Hugging Face version is a synthetic free sample with 5,000
+access-log rows and 3 server rows. Its dataset card declares CC BY-NC 4.0, so
+observe the non-commercial terms.
+
+## Workloads
+
+| Workload | What it models | Tests |
+|---|---|---|
+| random | uniform choice from 50 pages | worst case, no pattern |
+| looping | A, B, C, A, B, C ... | pure order pattern |
+| Zipfian | a few pages get most clicks (exponent 1.35: top 20% of pages receive about 80% of clicks) | popularity skew |
+| sessions | browsing: follow links inside a site, or move to another site along typical flows | realistic multi-domain behaviour |
+| noisy | `sessions` with messy URL variants (`www.`, query strings, trailing slash, upper-case domain, http/https) | URL normalisation |
+| domain_loop | a fixed cycle of pages on four domains | order across domains |
+| ambiguous_loop | a cycle where one page appears twice | needs the previous two pages |
+| multi_zipf | Zipf-skewed domains and pages, no order | no-pattern control |
+
+All generators are seeded and reproducible.
+
+The benchmark tool (`main.py`) trims and lower-cases each request. The
+domain-aware tools use `url_parser`, which lower-cases the domain but keeps
+the case of the path.
+
+## Results
+
+20,000 requests, seed 42. Full numbers are in `docs/`.
+
+Top-1 prediction accuracy (%):
+
+| Workload | frequency/recency | transition | hierarchical | hierarchical + order-2 |
+|---|---:|---:|---:|---:|
+| sessions | 5.8 | 26.7 | 26.9 (top-3: 55.0) | 25.8 |
+| domain_loop | 0.0 | 100.0 | 100.0 | 100.0 |
+| ambiguous_loop | 50.0 | 75.0 | 75.0 (top-3: 100.0) | **100.0** |
+| multi_zipf | 17.4 | 16.6 | 17.1 | 15.5 |
+
+Cache hit ratio (%):
+
+| Workload, cache size | LRU | LFU | Predictive-LRU | Predictive-LFU | OPT |
+|---|---:|---:|---:|---:|---:|
+| sessions, 10 pages | 33.3 | 24.3 | **61.0** | 46.0 | 54.3 |
+| domain_loop, 3 pages | 0.0 | 0.0 | **100.0** | 100.0 | 66.7 |
+
+![Cache hit ratio vs cache size](docs/hit_ratio_sessions.png)
+![Prediction accuracy over time](docs/learning_curve.png)
+
+### Reading the results
+
+- A cache that only reacts cannot handle a loop larger than itself: LRU and LFU score 0% on `domain_loop` with 3 slots for 4 pages. Prefetching the predicted next page reaches about 100%.
+- A predictive cache can exceed OPT. OPT is the best any demand-fetch cache can do; prefetching loads pages before they are requested, so OPT is a reference line, not a ceiling.
+- Order-2 context fixes `ambiguous_loop` (75% to 100%) but slightly hurts first-order traffic, so it is off by default.
+- On `sessions`, hierarchical top-1 only ties the transition policy. Its advantages are top-k accuracy (55% within three guesses), domain-level accuracy, and having several guesses to prefetch.
+- With no order in the traffic (`multi_zipf`), nothing beats predicting the most popular page by much.
+- `noisy` produces exactly the same results as `sessions`, which confirms that URL normalisation merges the variants correctly.
+- All workloads except the access-log dataset are synthetic. They demonstrate the mechanisms and are not measurements of real browsing.
+
 ## Complexity
 
-Let U be the number of unique items, B the number of hash buckets, k the
-requested Top-K size, E the number of distinct observed transitions, and d
-the number of distinct successors for the current item. Let k be
-min(requested Top-K size, U). Complexity assumes constant-time key hashing
-and comparison; hashing a URL itself takes O(L) for a URL of length L.
+Let U be the number of unique pages, B the hash buckets, C the cache capacity,
+k the number of requested guesses, E the number of distinct observed
+transitions, d the number of distinct successors of the current page, and c
+the number of candidate pages the hierarchical predictor scores. Hashing a URL
+of length L costs O(L); the table below treats key operations as constant time.
 
-| Operation | Average / amortized time | Worst-case time | Space |
+| Operation | Average / amortised | Worst case | Space |
 |---|---:|---:|---:|
-| Custom hash lookup / insert | O(1) | O(U) from collisions | O(U + B) |
-| Hash-table resize | — | O(U + B) | O(U + B) |
-| Heap append / sift-up / sift-down | O(1) / O(log U) / O(log U) | O(1) / O(log U) / O(log U) | O(U) |
-| Heap priority update (sift-up) | O(log U) | O(log U) | O(1) additional |
-| Heap peek / baseline prediction | O(1) | O(1) | O(1) |
-| Baseline access update (map + heap) | O(log U) amortized | O(U + log U) | O(1) additional |
+| Hash lookup / insert | O(1) | O(U) from collisions | O(U + B) |
+| Hash-table resize | n/a | O(U + B) | O(U + B) |
+| Heap append / sift-up / sift-down | O(1) / O(log U) / O(log U) | same | O(U) |
+| Heap peek / frequency prediction | O(1) | O(1) | O(1) |
+| Access update (map + heap) | O(log U) amortised | O(U + log U) | O(1) extra |
 | Top-K extraction | O(k log k) | O(k log k) | O(k) |
-| Transition count update | O(1) expected | O(E) hash-table worst case | O(E) total |
-| Transition prediction / fallback | O(d) / O(1) | O(d) / O(1) | O(1) additional |
+| Transition update / prediction | O(1) / O(d) | O(E) / O(d) | O(E) |
+| Hierarchical prediction | O(c log k) | O(c log k) | O(c) |
+| LRU hit / miss / eviction | O(1) | O(U) from collisions | O(C) |
+| LFU hit / eviction | O(log C) amortised | O(C) | O(C) |
+| OPT (offline) | O(N log C) | O(N log C) | O(N) |
 
-The heap does not currently expose extract-maximum or bulk heap construction;
-their complexities are therefore not claimed. A full baseline pass is
-expected O(N log U), excluding input generation and treating key operations
-as constant time. A transition pass adds O(sum(d)) successor-selection work.
-Comparing policies buffers the shared input sequence (O(N)) so both receive
-identical accesses. Measured processing time excludes workload generation and
-Top-K report extraction.
+A full pass over N requests costs O(N log U) for the frequency/recency policy.
+The heap has no extract-maximum or bulk construction, so no complexity is
+claimed for them.
+
+## Tests
+
+```powershell
+python -m pytest -q
+```
+
+172 tests cover the hash map (collisions, resizing, FNV-1a test vectors), the
+heap and ingestion pipeline, URL parsing, all prediction policies, the cache
+policies (including a textbook OPT example), the metrics, the workloads, and
+the command-line tools. The dataset-loader tests use an in-memory fixture, so
+no network access is needed. A GitHub Actions workflow runs the suite on every
+push.
 
 ## Team
 
